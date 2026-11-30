@@ -1,4 +1,4 @@
-var C="saspos-v1";
+var C="saspos-v2";
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(C).then(function(c){return c.addAll(["./","./manifest.json","./icon-192.png"])}).then(function(){return self.skipWaiting()}));
 });
@@ -9,7 +9,8 @@ self.addEventListener("fetch",function(e){
   var u=e.request.url;
   if(e.request.method!=="GET") return;
   if(u.indexOf("script.google.com")>=0||u.indexOf("products.json")>=0) return; // API + catalog: always live
-  e.respondWith(caches.match(e.request).then(function(h){return h||fetch(e.request).then(function(r){
+  // shell: network-first so updates land immediately, cache as offline fallback
+  e.respondWith(fetch(e.request).then(function(r){
     var cp=r.clone(); caches.open(C).then(function(c){c.put(e.request,cp)}); return r;
-  }).catch(function(){return caches.match("./")})}));
+  }).catch(function(){return caches.match(e.request).then(function(h){return h||caches.match("./")})}));
 });
