@@ -165,7 +165,6 @@ function renderHead(){
     h+='<span class="chip">النهارده: <b>'+money(D.today.total)+'</b> ج · '+D.today.orders+'</span>';
     if(D.lowStock&&D.lowStock.length) h+='<span class="chip bad" onclick="go(\'stock\')">⚠️ '+D.lowStock.length+' صنف مخزونه قليل</span>';
   }
-  h+='<a class="chip" href="index.html">لوحة الموظفين</a>';
   $("hst").innerHTML=h;
   var tabs=[["pos","🧾 الكاشير"],["rep","📊 التقارير"],["stock","📦 المخزون"],["shift","💰 الوردية"]];
   $("nav").innerHTML=tabs.map(function(t){return '<button class="'+(TAB==t[0]?"on":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]=="stock"&&D&&D.lowStock.length?'<i>'+D.lowStock.length+'</i>':'')+'</button>'}).join("");
