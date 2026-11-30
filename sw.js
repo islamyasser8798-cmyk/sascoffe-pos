@@ -1,4 +1,4 @@
-var C="saspos-v2";
+var C="saspos-v3";
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(C).then(function(c){return c.addAll(["./","./manifest.json","./icon-192.png"])}).then(function(){return self.skipWaiting()}));
 });
