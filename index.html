@@ -200,11 +200,12 @@ function renderPos(){
 function setCat(c){ CC=c; renderPos(); }
 function add(id){
   var p=CAT.filter(function(x){return x.id==id})[0]; if(!p) return;
-  var opt=p.optionType&&OPT[p.optionType]?OPT[p.optionType][0]:"";
+  var ot=(p.optionType&&p.optionType!=="none"&&OPT[p.optionType])?p.optionType:"";
+  var opt=ot?OPT[ot][0]:"";
   var key=id+"|"+opt;
   var line=CART.filter(function(l){return l.key==key})[0];
   if(line) line.q++;
-  else CART.push({key:key,id:p.id,n:p.name,p:Number(p.price)||0,q:1,o:opt,ot:p.optionType||""});
+  else CART.push({key:key,id:p.id,n:p.name,p:Number(p.price)||0,q:1,o:opt,ot:ot});
   renderCart(); if(navigator.vibrate) navigator.vibrate(8);
 }
 function qty(key,d){
@@ -221,7 +222,7 @@ function cartHtml(){
   if(!CART.length) return '<h2>السلة</h2><div class="hint" style="padding:24px;text-align:center">اضغط على أي صنف يتحط هنا</div>';
   var h='<h2><span>السلة ('+CART.reduce(function(a,l){return a+l.q},0)+')</span><button class="btn sm g" onclick="clearCart()">تفريغ</button></h2><div class="lines">';
   h+=CART.map(function(l){
-    var opts=l.ot?('<div class="opts">'+OPT[l.ot].map(function(o){return '<button class="'+(l.o==o?"on":"")+'" onclick="setOpt(\''+esc(l.key)+'\',\''+esc(o)+'\')">'+esc(o)+'</button>'}).join("")+'</div>'):"";
+    var opts=(l.ot&&OPT[l.ot])?('<div class="opts">'+OPT[l.ot].map(function(o){return '<button class="'+(l.o==o?"on":"")+'" onclick="setOpt(\''+esc(l.key)+'\',\''+esc(o)+'\')">'+esc(o)+'</button>'}).join("")+'</div>'):"";
     return '<div class="line"><div class="nm">'+esc(l.n)+'<small>'+l.p+' ج</small>'+opts+'</div><div class="q"><button onclick="qty(\''+esc(l.key)+'\',-1)">−</button><b>'+l.q+'</b><button onclick="qty(\''+esc(l.key)+'\',1)">+</button></div><div class="lt">'+money(l.p*l.q)+'</div></div>';
   }).join("")+'</div>';
   h+='<div class="tot">';
