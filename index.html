@@ -205,7 +205,9 @@ $("lgb").onclick=function(){
 };
 /* ---------- data ---------- */
 function loadData(){
-  return call("posData").then(function(d){ D=d; renderHead(); if(TAB=="pos") renderCart(); return d; })
+  return call("posData").then(function(d){
+    if(d&&d.lowStock) d.lowStock=d.lowStock.filter(function(x){ return Number(x.min)>0 && Number(x.qty)<=Number(x.min) });
+    D=d; renderHead(); if(TAB=="pos") renderCart(); return d; })
     .catch(function(e){ toast("خطأ: "+e.message); });
 }
 function loadCatalog(){
@@ -475,7 +477,9 @@ function setRF(v){ RF=v; if(v!="custom"){ loadReport(); } renderRep(); }
 function applyRF(){ RFROM=$("rf").value; RTO=$("rt").value; loadReport(); }
 /* ---------- stock ---------- */
 var STK=null;
-function loadStock(){ call("posStockList").then(function(r){ STK=r; if(TAB=="stock") renderStock(); }).catch(function(e){ toast(e.message) }) }
+function loadStock(){ call("posStockList").then(function(r){
+  if(r&&r.items){ r.items.forEach(function(x){ x.low=Number(x.min)>0 && Number(x.qty)<=Number(x.min) }); r.low=r.items.filter(function(x){return x.low}).length }
+  STK=r; if(TAB=="stock") renderStock(); }).catch(function(e){ toast(e.message) }) }
 function renderStock(){
   if(!STK){ $("main").innerHTML='<div class="hint">جاري التحميل...</div>'; return }
   var h='<div class="row" style="margin-bottom:8px"><button class="btn" onclick="newItem()">+ صنف جديد</button><button class="btn g" onclick="recipePick()">🧪 وصفة صنف</button><button class="btn g" onclick="loadStock()">⟳</button></div>';
