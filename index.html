@@ -104,6 +104,8 @@ th{background:#241d17;color:#b3a699;font-weight:normal}
 .bar div span{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-size:9px;color:#9c8f84}
 .hint{color:#9c8f84;font-size:12px;padding:8px 0}
 /* ---------- phone layout ---------- */
+.dclose{display:none}
+#drawer .dclose{display:inline-block}
 .scard{background:#1d1814;border:1px solid #3a2f26;border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .scard.low{border-color:#6d2f27}
 .scard .srow{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -233,7 +235,7 @@ function renderHead(){
     }
   }
   $("hst").innerHTML=h;
-  var tabs=[["pos","🧾 الكاشير"],["web","🌐 طلبات الموقع"],["rep","📊 التقارير"],["stock","📦 المخزون"],["shift","💰 الوردية"]];
+  var tabs=[["pos","🧾 الكاشير"],["web","🌐 الموقع"],["rep","📊 التقارير"],["stock","📦 المخزون"],["shift","💰 الوردية"]];
   $("nav").innerHTML=tabs.map(function(t){return '<button class="'+(TAB==t[0]?"on":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]=="stock"&&D&&D.lowStock.length?'<i>'+D.lowStock.length+'</i>':'')+'</button>'}).join("");
 }
 function go(t){ TAB=t; if(t=="rep") loadReport(); if(t=="stock") loadStock(); if(t=="web") loadWeb(); render(); }
@@ -260,7 +262,7 @@ function renderWeb(){
   var act=O.filter(function(o){return o.code=="pending"||o.code=="confirmed"||o.code=="preparing"||o.code=="ready"||o.code=="delivering"});
   var pend=O.filter(function(o){return o.code=="pending"});
   var sum=0; O.forEach(function(o){ if(o.code!="cancelled") sum+=Number(o.total)||0 });
-  h+='<div class="cards">'+card("طلبات جديدة",pend.length,pend.length>0)+card("شغّالة دلوقتي",act.length)+card("إجمالي طلبات الموقع",money(sum)+" ج")+'</div>';
+  h+='<div class="cards">'+card("طلبات جديدة",pend.length,pend.length>0)+card("شغّالة دلوقتي",act.length)+card("إجمالي الطلبات",money(sum)+" ج")+'</div>';
   h+='<h3>محتاجة تأكيد ('+pend.length+')</h3>';
   h+=pend.length?pend.map(function(o){return wOrder(o,true)}).join(""):'<div class="hint">مفيش طلبات مستنية تأكيد ✔</div>';
   h+='<h3>شغّالة</h3>';
@@ -330,7 +332,7 @@ function setOpt(key,o){
 }
 function cartHtml(){
   if(!CART.length) return '<h2>السلة</h2><div class="hint" style="padding:24px;text-align:center">اضغط على أي صنف يتحط هنا</div>';
-  var h='<h2><span>السلة ('+CART.reduce(function(a,l){return a+l.q},0)+')</span><button class="btn sm g" onclick="clearCart()">تفريغ</button></h2><div class="lines">';
+  var h='<h2><span>السلة ('+CART.reduce(function(a,l){return a+l.q},0)+')</span><span style="display:flex;gap:6px"><button class="btn sm g" onclick="clearCart()">تفريغ</button><button class="btn sm g dclose" onclick="closeCart()">✕</button></span></h2><div class="lines">';
   h+=CART.map(function(l){
     var opts=(l.ot&&OPT[l.ot])?('<div class="opts">'+OPT[l.ot].map(function(o){return '<button class="'+(l.o==o?"on":"")+'" onclick="setOpt(\''+esc(l.key)+'\',\''+esc(o)+'\')">'+esc(o)+'</button>'}).join("")+'</div>'):"";
     return '<div class="line"><div class="nm">'+esc(l.n)+'<small>'+l.p+' ج</small>'+opts+'</div><div class="q"><button onclick="qty(\''+esc(l.key)+'\',-1)">−</button><b>'+l.q+'</b><button onclick="qty(\''+esc(l.key)+'\',1)">+</button></div><div class="lt">'+money(l.p*l.q)+'</div></div>';
