@@ -584,11 +584,16 @@ function recipeList(){
   h+='<div id="rll"><div class="hint">جاري التحميل...</div></div>';
   h+='<div class="row" style="margin-top:10px"><button class="btn g" onclick="closeOv()">إغلاق</button></div></div>';
   $("ov").innerHTML=h; $("ov").style.display="block";
+  var keep=function(){ try{ localStorage.setItem("posRecs",JSON.stringify(RECS)) }catch(e){} };
   var draw=function(){
-    if(RECS){ rlRender(); return }
-    Promise.all(CAT.map(function(p){
-      return call("posRecipeGet",[p.id]).then(function(r){ return {id:p.id,lines:(r&&r.lines)||[]} }).catch(function(){ return {id:p.id,lines:[]} });
-    })).then(function(a){ RECS={}; a.forEach(function(x){ RECS[x.id]=x.lines }); rlRender(); }).catch(function(e){ toast(e.message) });
+    if(!RECS){ try{ var c=localStorage.getItem("posRecs"); if(c) RECS=JSON.parse(c) }catch(e){} }
+    if(RECS) rlRender();
+    call("posRecipesAll").then(function(m){ RECS=m||{}; keep(); rlRender(); }).catch(function(){
+      if(RECS) return;
+      Promise.all(CAT.map(function(p){
+        return call("posRecipeGet",[p.id]).then(function(r){ return {id:p.id,lines:(r&&r.lines)||[]} }).catch(function(){ return {id:p.id,lines:[]} });
+      })).then(function(a){ RECS={}; a.forEach(function(x){ RECS[x.id]=x.lines }); keep(); rlRender(); }).catch(function(e){ toast(e.message) });
+    });
   };
   if(!STK) call("posStockList").then(function(r){ STK=r; draw(); }).catch(function(){ draw() }); else draw();
 }
@@ -639,7 +644,7 @@ function saveRecipe(id,name){
     var sku=r.querySelector(".rsku").value, q=Number(r.querySelector(".rq").value);
     if(sku&&q>0) lines.push({sku:sku,q:q});
   });
-  call("posRecipeSave",[id,name,lines]).then(function(){ RECS=null; closeOv(); toast("تم حفظ الوصفة ("+lines.length+" مكوّن)"); }).catch(function(e){ toast(e.message) });
+  call("posRecipeSave",[id,name,lines]).then(function(){ RECS=null; try{ localStorage.removeItem("posRecs") }catch(e){} closeOv(); toast("تم حفظ الوصفة ("+lines.length+" مكوّن)"); }).catch(function(e){ toast(e.message) });
 }
 /* ---------- shift ---------- */
 function renderShift(){
