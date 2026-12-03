@@ -211,13 +211,13 @@ function loadData(){
     .catch(function(e){ toast("خطأ: "+e.message); });
 }
 /* v8: أصناف وأسعار الكاشير فقط — الموقع مالوش علاقة بيها */
-var CASHIER_ONLY=[{id:61,name:"شاي اسطف",category:"مشروبات ساخنة",price:15,optionType:"sugar",emoji:"🫖",variants:[],isAvailable:true,sortOrder:61}];
-var CASHIER_PRICE={53:20,55:30};
-var CASHIER_NAME={53:"قهوة تركي",55:"قهوه فرنساوي"};
+var CASHIER_ONLY=[
+{id:61,name:"شاي اسطف",category:"مشروبات ساخنة",price:15,optionType:"sugar",emoji:"🫖",variants:[],isAvailable:true,sortOrder:61},
+{id:62,name:"قهوة تركي",category:"مشروبات ساخنة",price:20,optionType:"sugar",emoji:"🫖",variants:[],isAvailable:true,sortOrder:62},
+{id:63,name:"قهوه فرنساوي",category:"مشروبات ساخنة",price:30,optionType:"sugar",emoji:"🫖",variants:[],isAvailable:true,sortOrder:63}];
 function loadCatalog(){
   return fetch(SITE+"/products.json?v=7").then(function(r){return r.json()}).catch(function(){return call("posCatalogGet").then(function(c){return {products:c||[]}})}).then(function(j){
     CAT=(j.products||[]).filter(function(p){return p.isAvailable!==false}).sort(function(a,b){return (a.sortOrder||0)-(b.sortOrder||0)});
-    CAT.forEach(function(p){ if(CASHIER_PRICE[p.id]!=null) p.price=CASHIER_PRICE[p.id]; if(CASHIER_NAME[p.id]) p.name=CASHIER_NAME[p.id]; });
     CASHIER_ONLY.forEach(function(p){ if(!CAT.some(function(x){return x.id==p.id})) CAT.push(p); });
     if(!CC&&CAT.length) CC=CAT[0].category;
     try{
