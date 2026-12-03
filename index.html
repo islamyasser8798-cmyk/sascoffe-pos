@@ -426,11 +426,31 @@ function showReceipt(s){
   if(s.fee) h+='<div class="kv"><span>توصيل</span><span>'+money(s.fee)+' ج</span></div>';
   h+='<hr><div class="kv big"><span>الإجمالي</span><span>'+money(s.total)+' ج</span></div>';
   if(s.points) h+='<div class="kv"><span>نقط الولاء</span><span>+'+s.points+' نقطة</span></div>';
+  h+='<div id="ded"></div>';
   h+='<hr><div class="sub">شكراً لزيارتكم SASCOFFE</div></div><div class="rcb">';
   h+='<button class="btn" onclick="window.print()">🖨 طباعة</button>';
   if(s.phone) h+='<a class="btn g" target="_blank" rel="noopener" href="https://wa.me/'+waPhone(s.phone)+'?text='+encodeURIComponent(waText(s))+'">📲 واتساب</a>';
   h+='<button class="btn g" onclick="closeOv()">فاتورة جديدة</button></div>';
   $("ov").innerHTML=h; $("ov").style.display="block";
+  renderDeduction(s);
+}
+function renderDeduction(s){
+  var el=document.getElementById("ded");
+  if(!el) return;
+  call("posStockMoves",["#"+s.num]).then(function(r){
+    var mv=(r&&r.moves)||[];
+    mv=mv.filter(function(m){ return m.reason=="sale" });
+    var el2=document.getElementById("ded"); if(!el2) return;
+    if(!mv.length){ el2.innerHTML='<hr><div class="sub" style="color:#b3a699">مفيش خصم مسجل للفاتورة دي (الأصناف دي ملهاش وصفة وقت البيع)</div>'; return }
+    var nm={}; ((STK&&STK.items)||[]).forEach(function(x){ nm[x.sku]=x.name+(x.unit?" ("+x.unit+")":"") });
+    el2.innerHTML='<hr><div class="kv"><span>اللي اتخصم من المخزون</span><span></span></div>'+mv.map(function(m){
+      var q=Math.abs(Number(m.delta)||0);
+      return '<div class="kv"><span>'+esc(nm[m.sku]||m.sku)+'</span><span>'+ (Math.round(q*1000)/1000) +'</span></div>';
+    }).join("");
+  }).catch(function(){
+    var el3=document.getElementById("ded");
+    if(el3) el3.innerHTML='<hr><div class="sub" style="color:#b3a699">تعذر قراءة حركة المخزون للفاتورة دي</div>';
+  });
 }
 function waPhone(p){var d=String(p||"").replace(/\D/g,"");if(d.indexOf("20")==0&&d.length==12)return d;if(d.charAt(0)=="0")d=d.slice(1);return "20"+d}
 function waText(s){
@@ -526,7 +546,8 @@ function saveItem(){
 }
 function recipePick(){
   var h='<div class="sheet"><h2>وصفة صنف (المكونات اللي بتتخصم مع كل بيع)</h2>';
-  h+='<div class="fld"><label>اختار الصنف</label><select id="rp">'+CAT.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>'}).join("")+'</select></div>';
+  h+='<div class="hint">اختار المشروب، حدد كل كوب بياخد كام من كل خامة، واحفظ. أي بيع بعد كده هيخصم الكميات دي من المخزون لوحده.</div>';
+  h+='<div class="fld"><label>اختار الصنف</label><select id="rp">'+CAT.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+' — '+esc(p.category||"")+'</option>'}).join("")+'</select></div>';
   h+='<div class="row" style="margin-top:10px"><button class="btn" onclick="recipeEdit()">فتح الوصفة</button><button class="btn g" onclick="closeOv()">إلغاء</button></div></div>';
   $("ov").innerHTML=h; $("ov").style.display="block";
 }
