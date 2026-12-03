@@ -507,7 +507,7 @@ function loadStock(){ call("posStockList").then(function(r){
   STK=r; if(TAB=="stock") renderStock(); }).catch(function(e){ toast(e.message) }) }
 function renderStock(){
   if(!STK){ $("main").innerHTML='<div class="hint">جاري التحميل...</div>'; return }
-  var h='<div class="row" style="margin-bottom:8px"><button class="btn" onclick="newItem()">+ صنف جديد</button><button class="btn g" onclick="recipePick()">🧪 وصفة صنف</button><button class="btn g" onclick="loadStock()">⟳</button></div>';
+  var h='<div class="row" style="margin-bottom:8px"><button class="btn" onclick="newItem()">+ صنف جديد</button><button class="btn g" onclick="recipePick()">🧪 وصفة صنف</button><button class="btn g" onclick="recipeList()">📋 قائمة الوصفات</button><button class="btn g" onclick="loadStock()">⟳</button></div>';
   h+='<div class="hint">'+STK.items.length+' صنف في المخزون · '+STK.low+' تحت الحد الأدنى</div>';
   if(isPhone()){
     h+=STK.items.map(function(x){
@@ -576,8 +576,49 @@ function recipePick(){
   h+='<div class="row" style="margin-top:10px"><button class="btn" onclick="recipeEdit()">فتح الوصفة</button><button class="btn g" onclick="closeOv()">إلغاء</button></div></div>';
   $("ov").innerHTML=h; $("ov").style.display="block";
 }
-function recipeEdit(){
-  var id=$("rp").value;
+/* v9: قائمة الوصفات */
+var RECS=null;
+function recipeList(){
+  var h='<div class="sheet" style="max-height:86vh;overflow:auto"><h2>قائمة الوصفات</h2>';
+  h+='<div class="fld"><input id="rlq" placeholder="ابحث باسم الصنف..." oninput="rlRender()"></div>';
+  h+='<div id="rll"><div class="hint">جاري التحميل...</div></div>';
+  h+='<div class="row" style="margin-top:10px"><button class="btn g" onclick="closeOv()">إغلاق</button></div></div>';
+  $("ov").innerHTML=h; $("ov").style.display="block";
+  var draw=function(){
+    if(RECS){ rlRender(); return }
+    Promise.all(CAT.map(function(p){
+      return call("posRecipeGet",[p.id]).then(function(r){ return {id:p.id,lines:(r&&r.lines)||[]} }).catch(function(){ return {id:p.id,lines:[]} });
+    })).then(function(a){ RECS={}; a.forEach(function(x){ RECS[x.id]=x.lines }); rlRender(); }).catch(function(e){ toast(e.message) });
+  };
+  if(!STK) call("posStockList").then(function(r){ STK=r; draw(); }).catch(function(){ draw() }); else draw();
+}
+function rlIng(lines){
+  if(!lines||!lines.length) return "مفيش وصفة";
+  return lines.map(function(l){
+    var it=((STK&&STK.items)||[]).filter(function(x){return x.sku==l.sku})[0]||{};
+    return esc(it.name||l.sku)+" "+l.q+(it.unit?(" "+esc(it.unit)):"");
+  }).join(" · ");
+}
+function rlRender(){
+  if(!$("rll")) return;
+  var q=($("rlq")&&$("rlq").value||"").trim().toLowerCase();
+  var rows=CAT.filter(function(p){ return !q || String(p.name).toLowerCase().indexOf(q)>=0 });
+  var withR=rows.filter(function(p){ return RECS&&RECS[p.id]&&RECS[p.id].length }).length;
+  var h='<div class="hint">'+rows.length+' صنف · '+withR+' ليهم وصفة</div>';
+  h+=rows.map(function(p){
+    var lines=(RECS&&RECS[p.id])||[];
+    var std=STANDARDS[String(p.id)];
+    return '<div class="scard" style="cursor:pointer" onclick="recipeEdit(\''+p.id+'\')">'+
+      '<div class="srow"><div><b>'+esc(p.name)+'</b><small>'+esc(p.category||"")+' · '+p.price+' ج</small></div>'+
+      '<div class="sq" style="font-size:12px;color:'+(lines.length?'#8fd18f':'#b3a699')+'">'+(lines.length?(lines.length+' مكوّن'):'مفيش')+'</div></div>'+
+      '<div style="margin-top:6px;font-size:12.5px;color:#d8cbbf">'+rlIng(lines)+'</div>'+
+      (std?'<div class="hint" style="color:#f0a24a;margin-top:4px">المعيار: '+esc(std)+'</div>':'')+
+      '</div>';
+  }).join("");
+  $("rll").innerHTML=h;
+}
+function recipeEdit(id){
+  id=id||($("rp")?$("rp").value:"");
   var p=CAT.filter(function(x){return x.id==id})[0]||{};
   call("posRecipeGet",[id]).then(function(r){
     var h='<div class="sheet"><h2>'+esc(p.name||"")+'</h2><div class="hint">كل بيع لهذا الصنف يخصم الكميات دي من المخزون.</div>';
@@ -598,7 +639,7 @@ function saveRecipe(id,name){
     var sku=r.querySelector(".rsku").value, q=Number(r.querySelector(".rq").value);
     if(sku&&q>0) lines.push({sku:sku,q:q});
   });
-  call("posRecipeSave",[id,name,lines]).then(function(){ closeOv(); toast("تم حفظ الوصفة ("+lines.length+" مكوّن)"); }).catch(function(e){ toast(e.message) });
+  call("posRecipeSave",[id,name,lines]).then(function(){ RECS=null; closeOv(); toast("تم حفظ الوصفة ("+lines.length+" مكوّن)"); }).catch(function(e){ toast(e.message) });
 }
 /* ---------- shift ---------- */
 function renderShift(){
